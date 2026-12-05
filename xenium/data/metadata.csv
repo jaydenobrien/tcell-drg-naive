@@ -1,0 +1,20 @@
+﻿utd_id,unique_id,file_id_subset,file_id_orig,Age (per inventory),Age (years),Age (weeks),Sex,Level,Positive Seros/COVID PCR
+UTD-DN0446,UTD-DN0446,Anonymized,Anonymized,1mo,0.083333333,4.35,M,L2,Yes
+UTD-DN0241,UTD-DN0241,Anonymized,Anonymized,2mo,0.166666667,8.69,F,L1,Unknown
+UTD-DN0521,UTD-DN0521,Anonymized,Anonymized,3mo,0.25,13.04,M,L3,Yes
+UTD-DN0217,UTD-DN0217.1,Anonymized,Anonymized,14mo,1.166666667,60.83,M,L4,None
+UTD-DN0217,UTD-DN0217.2,Anonymized,Anonymized,14mo,1.166666667,60.83,M,L4,None
+UTD-DN0418,UTD-DN0418,Anonymized,Anonymized,2,2,104.29,M,L2,None
+UTD-DN0500,UTD-DN0500,Anonymized,Anonymized,2,2,104.29,F,L2,None
+UTD-DN0530,UTD-DN0530,Anonymized,Anonymized,2,2,104.29,M,L1,Yes
+UTD-DN0516,UTD-DN0516,Anonymized,Anonymized,2,2,104.29,M,L2,None
+UTD-DN0271,UTD-DN0271.1,Anonymized,Anonymized,11,11,573.57,M,L3,None
+UTD-DN0271,UTD-DN0271.2,Anonymized,Anonymized,11,11,573.57,M,L3,None
+UTD-DN0127,UTD-DN0127.1,Anonymized,Anonymized,13,13,677.86,F,unknown,Yes
+UTD-DN0127,UTD-DN0127.2,Anonymized,Anonymized,13,13,677.86,F,unknown,Yes
+UTD-DN0490,UTD-DN0490,Anonymized,Anonymized,13,13,677.86,M,L1,Yes
+UTD-DN0296,UTD-DN0296,Anonymized,Anonymized,14,14,730,F,L3,Unknown
+UTD-DN0098,UTD-DN0098,Anonymized,Anonymized,15,15,782.14,M,L4,Unknown
+UTD-DN0351,UTD-DN0351,Anonymized,Anonymized,15,15,782.14,M,L3,Yes
+UTD-DN0432,UTD-DN0432,Anonymized,Anonymized,16,16,834.29,M,T12,Yes
+UTD-DN0150,UTD-DN0150,Anonymized,Anonymized,17,17,886.43,F,unknown,Unknown
