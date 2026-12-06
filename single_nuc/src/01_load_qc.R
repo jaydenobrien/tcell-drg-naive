@@ -53,7 +53,7 @@ ggplot(cell_counts, aes(x = donor_id, y = total_cells)) +
   theme_classic() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
-saveThePlot(path=file.path(out_dir, paste0("Cells_Per_Donor")), w=10, h=4) 
+saveThePlot(path=file.path(out_dir, paste0("Cells_Per_Donor")), w=10, h=3) 
 
 # composition by donor_id
 cluster_comp <- data.frame(
@@ -69,4 +69,4 @@ ggplot(cluster_comp, aes(x = donor_id, fill = cluster)) +
   theme_classic() +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
-saveThePlot(path=file.path(out_dir, paste0("Cluster_Comp_Per_Sample")), w=10, h=4)
+saveThePlot(path=file.path(out_dir, paste0("Cluster_Comp_Per_Sample")), w=10, h=3)
