@@ -3,6 +3,7 @@ library(EnhancedVolcano)
 library(tidyr)
 library(dplyr)
 library(enrichR)
+library(Seurat)
 
 # Directories
 base_dir <- file.path("single_nuc")
@@ -19,7 +20,7 @@ cluster_level <- "cleaned_clusters"
 group_id <- "sex" # sex, paindrg, neuropathy
 
 # Load Seurat object
-sc.t <- LoadSeuratRds(file.path(out_dir, "hrdg_t.rds")) # annotated
+sc.t <- LoadSeuratRds(file.path(out_dir, "hdrg_t.rds")) # annotated
 
 # Run DEA
 top <- data.frame()
@@ -204,4 +205,4 @@ for(cluster in unique(sc.t@meta.data[[cluster_level]])) {
 }
 
 # Session info
-writeLines(capture.output(sessionInfo()), file.path(out_dir, paste0("session_tcell_sn_0x_dea_", Sys.Date(), ".txt")))
+writeLines(capture.output(sessionInfo()), file.path(out_dir, paste0("session_tcell_sn_05_dea_", Sys.Date(), ".txt")))
