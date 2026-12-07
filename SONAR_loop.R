@@ -1,0 +1,174 @@
+
+# SONAR 
+# Modified to loop through all files
+
+
+## Configure
+
+library(SONAR)
+library(here)
+library(Matrix)
+library(data.table)
+library(Seurat)
+library(matlabr)
+library(R.matlab)
+library(stringr)
+library(gtools)
+library(ggplot2)
+library(scatterpie)
+library(viridis)
+library(corrplot)
+library(grDevices)
+library(ggcorrplot)
+
+## Start Loop
+st_path <- file.path(here::here("inst", "extdata", "spatial"))
+samples <- list.files(path = st_path, pattern = "_vis_matrix.tsv")#, full.names = TRUE)
+samples <- str_replace( samples, '_vis_matrix.tsv', '')
+for(sampName in samples){
+  
+  ## Set paths / Prepare the Input
+  
+    #Set paths.In this example, we set the path as this files' dir.
+    knitr::opts_knit$set(root.dir = here::here())
+    options (warn = -1)
+    #you can prepare your data and replace these files with yours,please keep the same format
+    
+    ### #Single cell transcriptomics data
+    ##The path to scRNA data
+    sc_path <- file.path(here::here("inst", "extdata", "sc"))
+    ##Expression matrix(reffile) with rowname(gene) and colname(cell barcode)
+    reffile <- "sn_matrix.tsv"
+    ##Cell type annotation(metafile), which has 2 columns, the first col is cell barcode(same as colname in reffile), the second is cell type annotation. This file has header of colnames:"cellname","celltype"
+    metafile <- "sn_labels.tsv"
+    
+    ### #Spatial transcriptomics data
+    #The path to spatial data
+    st_path <- file.path(here::here("inst", "extdata", "spatial"))
+    ##Spatial expression numerical matrix(stfile) with rowname(gene) and colname(spot barcodes)
+    stfile <- paste0(sampName, "_vis_matrix.tsv")
+    ##Spot coordinate(locfile), which has 3 cols, the first is spot barcodes(same as colname in stfile), the second is x coord(numeric), the third is y coord(numeric). This file has header of colnames: "barcodes","xcoord","ycoord"
+    locfile <- paste0(sampName, "_vis_coords.tsv") 
+    ### #path of core-code, which doesn't need to modify
+    code_path <- file.path(here::here("core-code"), "/")
+    ### #Set the Output path ####
+    result_path <- file.path(here::here("result"), "/")
+  
+    
+  ## Pre-process and Deliver data to SONAR
+  
+    #read in scRNA data
+    ref <- fread(file.path(sc_path, reffile))
+    ref <- as.data.frame(ref, check.names = FALSE)
+    rownames(ref) <- ref[,1]
+    ref[,1] <- NULL
+    
+    cluster <- fread(file.path(sc_path, metafile))
+    cluster <- as.data.frame(cluster, check.names = FALSE)
+    typeanno <- cluster$celltype
+    names(typeanno) <- cluster$cellname
+    typeanno <- as.factor(typeanno)
+    
+    #read in spatial data
+    spots <- fread(file.path(st_path, stfile))
+    spots <- as.data.frame(spots, check.names = FALSE)
+    rownames(spots) <- spots[,1]
+    spots[,1] <- NULL
+    spots <- spots[rowSums(spots) > 0,]
+    
+    coords <- fread(file.path(st_path, locfile))
+    coords <- as.data.frame(coords, check.names = FALSE)
+    rownames(coords) <- coords[,1]
+    coords[,1] <- NULL
+    colnames(coords) <- c("x","y")
+    
+    #get the overlap genes
+    overlap_gene <- intersect(rownames(spots), rownames(ref))
+    ref <- ref[overlap_gene,]
+    spots <- spots[overlap_gene,]
+    
+    #calculate the nUMI and nUMI_spot
+    nUMI <- colSums(ref)
+    names(nUMI) <- colnames(ref)
+    nUMI_spot <- colSums(spots)
+    names(nUMI_spot) <- colnames(spots)
+  
+    #preprocess the input data
+    processed_input<-SONAR.preprocess(sc_count=ref,sc_cell_type=typeanno,sc_nUMI=nUMI,sp_coords=coords,sp_count=spots,sp_nUMI=nUMI_spot,cores=1, spot_min_UMI=2)
+  
+    #deliver the preprocessed data to SONAR
+    SONAR.deliver(processed_data=processed_input,path=code_path)
+  
+    #define the bandwidth, default is 1.2 times minimal distance
+    temp<-dist(coords)
+    temp<-Matrix::Matrix(temp)
+    temp[temp==0] <- NA
+    mindist <- min(temp,na.rm = T)
+    h <- 1.2*mindist
+  
+    
+    
+  ## Start Deconvolution and Collect results
+    
+    #start deconvolution
+    SONAR.deconvolute(fname = paste0(code_path,"SONAR_main.m"),path=code_path,h,wait = TRUE)
+    ## if return 0, deconvolution has done
+    
+    #collect results
+    SONAR.results <- readMat(paste(code_path,"SONAR_results.mat",sep = ""))
+    SONAR.results <- SONAR.results$JIE
+    u <- fread(paste0(code_path,"u.txt"))
+    u[,1] <- NULL
+    colnames(SONAR.results) <- colnames(u)
+    spot_name <- read.table(file=paste0(code_path,"coord.txt"),sep=",")
+    rownames(SONAR.results) <- rownames(spot_name)
+    
+    #Complete! SONAR.results is the final results
+    write.table(SONAR.results,file = paste(result_path,sampName,'.SONAR.results.txt',sep=""),sep = ",")
+    
+    
+  
+  ## Visualization
+    
+    ### #Pie plot to show the predicted cell type composition
+    #prepare the color/coords/results(SONAR.results)
+    color_vector<-c("#8DD3C7","#C7E2E1","#FB8072","#FFED6F","#80B1D3","#FDB462","#B3DE69","#FCCDE5","#D9D9D9","#BDB8D5","#CCEBC5","#D1C3D1","#A6CEE3","#1F78B4","PaleTurquoise","#6A3D9A","#1B9E77","#E41A1C","pink","#F781BF")
+    coords<-coords[rownames(SONAR.results),]
+    #pie plot(large image may need a few minutes)
+    pie<-SONAR.visualize.pie(SONAR.results,coords,color_vector)
+    ggsave(pie,filename = paste0(result_path,sampName,".pie.pdf"),width = 25,height = 25,units = "in")
+    #for show
+    pie
+  
+    ### #Spatial scatter plot to show absolute predicted proportion for each cell type 
+    #cell type proportions show
+    select_type <- colnames(SONAR.results)[1:14]
+    ##predicted proportion
+    abs_prop<-SONAR.prop(scale = F,proportion=SONAR.results,spatial_location=coords,select_type=select_type,NumCols = 5)
+    ggsave(abs_prop,filename = paste0(result_path, sampName,".abs_prop.pdf"),width = 25,height = 25,units = "in")
+    #for show
+    abs_prop
+    
+    ### #Spatial scatter plot to show scaled predicted proportion for each cell type
+    ##scaled predicted proportion(Min-Max Scales by cell type)
+    scaled_prop<-SONAR.prop(scale = T,proportion=SONAR.results,spatial_location=coords,select_type=select_type,NumCols = 5,colors = turbo(20,alpha = 0.8))
+    ggsave(scaled_prop,filename = paste0(result_path, sampName, ".scaled_prop.pdf"),width = 25,height = 25,units = "in")
+    #for show
+    scaled_prop
+  
+    ### #Co-localization for pairs of cell types 
+    ##co-localization test
+    col2 = colorRampPalette(rev(c('#67001F', '#B2182B', '#D6604D', '#F4A582',
+                                  '#FDDBC7', '#FFFFFF', '#D1E5F0', '#92C5DE',
+                                  '#4393C3', '#2166AC', '#053061')))
+    m=par(no.readonly = T)
+    pdf(paste0(result_path,sampName,".colocalization.pdf"),width = 18,height = 18)
+    par(mfrow=c(1,1))
+    corrplot(tl.col = "black",pch.col="black",tl.srt = 90,diag = F,order="FPC",col=col2(200),corr =cor(SONAR.results,method="spearman"), p.mat = round(cor_pmat(SONAR.results,method = "spearman"),6),method = "circle",type = "lower",insig="label_sig",sig.level = c(.0001,.001, .01, .05),pch.cex = 1)
+    dev.off()
+    par(m)
+    #for show
+    corrplot(tl.col = "black",pch.col="black",tl.srt = 90,diag = F,order="FPC",col=col2(200),corr =cor(SONAR.results,method="spearman"), p.mat = round(cor_pmat(SONAR.results,method = "spearman"),6),method = "circle",type = "lower",insig="label_sig",sig.level = c(.0001,.001, .01, .05),pch.cex = 1)
+    
+  
+}
