@@ -1,5 +1,7 @@
 # T-Cell Distribution in the Dorsal Root Ganglion
 
+![](https://zenodo.org/badge/github/1478054793.svg)
+
 This repo contains code used to analyze the data reported in the manuscript "T-cell distribution in the dorsal root ganglion across species, sex, and age" (an early version of which is preprinted at [bioRxiv](https://www.biorxiv.org/content/10.64898/2026.04.30.722027v1)).
 
 # Code Structure
